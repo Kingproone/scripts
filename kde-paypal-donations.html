@@ -6,9 +6,9 @@
 <meta name="claude:search" content="Local explorer for the KDE PayPal donations list. Load the donations.html saved with curl, then pick a year, a month and a day to see totals, averages, medians and each period’s percentage share of its month and year. Shows when the newest donation in the data was made. Breeze-style dark and light theme.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{color-scheme:light;--bg:#eff0f1;--panel:#fff;--text:#232629;--mut:#6b7378;--line:#d5d8da;--accent:#2b8fd0;--hi:#da4453;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1e20;--panel:#232629;--text:#eff0f1;--mut:#9aa3a8;--line:#363b3f;--accent:#3daee9;--hi:#ed8796;--on:#0f1417;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1b1e20;--panel:#232629;--text:#eff0f1;--mut:#9aa3a8;--line:#363b3f;--accent:#3daee9;--hi:#ed8796;--on:#0f1417;color-scheme:dark}
+:root{color-scheme:light;--bg:#eff0f1;--panel:#fff;--text:#232629;--mut:#6b7378;--line:#d5d8da;--accent:#2b8fd0;--hi:#da4453;--on:#fff;--good:#1f9d55;--bad:#e67300;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media all{:root:not([data-theme="light"]){--bg:#1b1e20;--panel:#232629;--text:#eff0f1;--mut:#9aa3a8;--line:#363b3f;--accent:#3daee9;--hi:#ed8796;--on:#0f1417;--good:#3ec47c;--bad:#ff9a3c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1e20;--panel:#232629;--text:#eff0f1;--mut:#9aa3a8;--line:#363b3f;--accent:#3daee9;--hi:#ed8796;--on:#0f1417;--good:#3ec47c;--bad:#ff9a3c;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Noto Sans","Segoe UI",system-ui,sans-serif}
@@ -31,7 +31,7 @@ button.go{background:var(--accent);color:#fff;border-color:var(--accent)}
 .stat b{display:block;font-size:18px}.stat span{color:var(--mut);font-size:13px}
 svg{width:100%;height:auto;display:block}
 svg text{fill:var(--mut);font-size:12px}
-.b{fill:var(--accent);pointer-events:none}.h{fill:transparent;cursor:pointer}.b.hv{opacity:.7}.b.on{fill:var(--hi)}.med{stroke:var(--text);stroke-width:2;stroke-dasharray:7 4;pointer-events:none}.medh{stroke:var(--panel);stroke-width:5;opacity:.75;pointer-events:none}svg text.bt{fill:var(--on)}svg text.bo{fill:var(--text)}svg text.bt,svg text.bo{pointer-events:none}.crow{display:flex;flex-wrap:wrap;gap:18px;align-items:center}.crow .bars{flex:1 1 560px;min-width:0}.crow .pie{flex:0 0 280px;max-width:100%;margin:0 auto}.s{stroke:var(--panel);stroke-width:2;cursor:pointer}.s.a{fill:var(--hi)}.s.hv,.s:hover{opacity:.8}svg text.pt{fill:#fff;pointer-events:none}svg text.pt.a{fill:var(--on)}svg text.c1{fill:var(--text);font-size:20px;font-weight:600;pointer-events:none}svg text.c2{fill:var(--mut);font-size:14px;pointer-events:none}
+.b{fill:var(--accent);pointer-events:none}.h{fill:transparent;cursor:pointer}.b.hv{opacity:.7}.b.best{fill:var(--good)}.b.worst{fill:var(--bad)}.b.on{fill:var(--hi)}.stat.best{border-left-color:var(--good)}.stat.worst{border-left-color:var(--bad)}tr.best td{background:color-mix(in srgb,var(--good) 16%,transparent)}tr.worst td{background:color-mix(in srgb,var(--bad) 16%,transparent)}tr.best td:first-child{box-shadow:inset 4px 0 var(--good)}tr.worst td:first-child{box-shadow:inset 4px 0 var(--bad)}.k{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}.med{stroke:var(--text);stroke-width:2;stroke-dasharray:7 4;pointer-events:none}.medh{stroke:var(--panel);stroke-width:5;opacity:.75;pointer-events:none}svg text.bt{fill:var(--on)}svg text.bo{fill:var(--text)}svg text.bt,svg text.bo{pointer-events:none}.crow{display:flex;flex-wrap:wrap;gap:18px;align-items:center}.crow .bars{flex:1 1 560px;min-width:0}.crow .pie{flex:0 0 280px;max-width:100%;margin:0 auto}.s{stroke:var(--panel);stroke-width:2;cursor:pointer}.s.a{fill:var(--hi)}.s.hv,.s:hover{opacity:.8}svg text.pt{fill:#fff;pointer-events:none}svg text.pt.a{fill:var(--on)}svg text.c1{fill:var(--text);font-size:20px;font-weight:600;pointer-events:none}svg text.c2{fill:var(--mut);font-size:14px;pointer-events:none}
 .g{stroke:var(--line);stroke-width:1}
 .scroll{overflow-x:auto;max-height:420px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
@@ -73,6 +73,7 @@ tr.day{cursor:pointer}tr.day:hover,tr.sel{background:var(--bg)}
     <h2 id="monTitle" style="margin-top:14px"></h2>
     <div class="crow" id="monChart"><div class="bars"></div><div class="pie"></div></div>
     <h2 id="dayHead" style="margin-top:14px"></h2>
+      <p class="mut" style="margin:0 0 6px"><span class="k" style="background:var(--good)"></span>best day <span class="k" style="background:var(--bad);margin-left:12px"></span>worst day (days with donations, excluding the newest, still incomplete day)</p>
     <div class="crow" id="dayChart"><div class="bars"></div><div class="pie"></div></div>
     <div class="stats" id="stats"></div>
   </section>
@@ -106,7 +107,7 @@ const sum=a=>a.reduce((s,r)=>s+r.amt,0);
 const med=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):0};
 const pct=(a,b)=>{if(!b)return'-';const p=a/b*100;return p.toFixed(p<1?2:1)+'%'};
 const group=a=>{const g=new Map();a.forEach(r=>{const k=r.y*12+r.m;if(!g.has(k))g.set(k,[]);g.get(k).push(r)});return g};
-let dayMed=0,grand=0,all=[],byM=new Map(),keys=[],yTot=new Map(),cur=null,selDay=null,days=[];
+let bestSet=new Set(),worstSet=new Set(),dayMed=0,grand=0,all=[],byM=new Map(),keys=[],yTot=new Map(),cur=null,selDay=null,days=[];
 
 function parse(text){
   const out=[];let y=null,m=null;
@@ -130,7 +131,7 @@ function load(html,file){
   all=parse([...doc.querySelectorAll('tr')].map(r=>[...r.cells].map(c=>c.textContent.trim()).join('\t')).join('\n'));
   if(!all.length){$('#msg').innerHTML='<span class="err">No donations found. Load the donations.html saved by the curl command above.</span>';return}
   byM=group(all);keys=[...byM.keys()].sort((a,b)=>a-b);
-  yTot=new Map();all.forEach(r=>yTot.set(r.y,(yTot.get(r.y)||0)+r.amt));grand=sum(all);
+  yTot=new Map();all.forEach(r=>yTot.set(r.y,(yTot.get(r.y)||0)+r.amt));grand=sum(all);newestKey=all.reduce((a,r)=>Math.max(a,rkey(r)),0);
   const ts=r=>Date.UTC(r.y,r.m,r.d,r.hh,r.mm),nw=all.reduce((a,b)=>ts(b)>ts(a)?b:a);
   const saved=file&&file.lastModified?` File saved ${new Date(file.lastModified).toLocaleString('en',{dateStyle:'medium',timeStyle:'short'})}.`:'';
   $('#msg').textContent=`${all.length.toLocaleString()} donations in ${keys.length} months. Data last updated: newest donation ${nw.d} ${mname(nw.m)} ${nw.y}, ${d2(nw.hh)}:${d2(nw.mm)}.${saved}`;
@@ -153,7 +154,7 @@ function chart(el,items,pick,active,line,ctr){
   for(let i=0;i<=4;i++){const y=t+ih-ih*i/4;s+=`<line class="g" x1="${l}" x2="${W-r}" y1="${y}" y2="${y}"/><text x="${l-6}" y="${y+4}" text-anchor="end">${fmt(ym*i/4)}</text>`}
   items.forEach((it,i)=>{
     const h=it.v/ym*ih,x=l+i*bw;
-    s+=`<rect class="h" data-k="${it.k}" x="${x}" y="${t}" width="${bw}" height="${ih}"><title>${esc(it.tip)}</title></rect><rect class="b${it.k===active?' on':''}" data-k="${it.k}" x="${x+bw*.12}" y="${t+ih-h}" width="${bw*.76}" height="${Math.max(h,it.v>0?1:0)}"/>`;
+    s+=`<rect class="h" data-k="${it.k}" x="${x}" y="${t}" width="${bw}" height="${ih}"><title>${esc(it.tip)}</title></rect><rect class="b${it.cls?' '+it.cls:''}${it.k===active?' on':''}" data-k="${it.k}" x="${x+bw*.12}" y="${t+ih-h}" width="${bw*.76}" height="${Math.max(h,it.v>0?1:0)}"/>`;
     if(it.txt&&bw>=17){
       const len=it.txt.length*6.8+8,cx=x+bw/2+4;
       s+=h>=len+4?`<text class="bt" transform="translate(${cx},${t+ih-6}) rotate(-90)">${esc(it.txt)}</text>`:`<text class="bo" transform="translate(${cx},${t+ih-h-4}) rotate(-90)">${esc(it.txt)}</text>`;
@@ -185,13 +186,16 @@ function render(){
     const a=rs.filter(r=>r.d===d).map(r=>r.amt);
     days.push({d,n:a.length,sum:a.reduce((s,v)=>s+v,0),max:a.length?Math.max(...a):0,med:med(a)});
   }
-  const amts=rs.map(r=>r.amt),tot=sum(rs),best=days.reduce((a,b)=>b.sum>a.sum?b:a);
+  const amts=rs.map(r=>r.amt),tot=sum(rs);
   const lastD=Math.max(...rs.map(r=>r.d));dayMed=med(days.filter(o=>o.d<=lastD).map(o=>o.sum));
-  $('#stats').innerHTML=[['Month total',eur(tot)],['Donations',rs.length.toLocaleString()],['Average',eur(tot/rs.length)],['Median donation',eur(med(amts))],['Largest',eur(Math.max(...amts))],['Median day',eur(dayMed)],['Best day',`${ord(best.d)}: ${eur(best.sum)}`],[`Share of ${y} total (${eur(yt)})`,pct(tot,yt)]]
-    .map(([a,b])=>`<div class="stat"><b>${b}</b><span>${a}</span></div>`).join('');
+  const hd=days.filter(o=>o.n>0),cs=o=>Math.round(o.sum*100),bc=Math.max(...hd.map(cs)),hw=hd.filter(o=>y*10000+m*100+o.d!==newestKey),wc=hw.length?Math.min(...hw.map(cs)):bc;
+  bestSet=new Set(hd.filter(o=>cs(o)===bc).map(o=>o.d));worstSet=new Set(wc<bc?hw.filter(o=>cs(o)===wc).map(o=>o.d):[]);
+  const dl=(set,c)=>{const a=[...set];return (a.length<=3?a.map(d=>ord(d)).join(', '):a.length+' days')+': '+eur(c/100)};
+  $('#stats').innerHTML=[['Month total',eur(tot)],['Donations',rs.length.toLocaleString()],['Average',eur(tot/rs.length)],['Median donation',eur(med(amts))],['Largest',eur(Math.max(...amts))],['Median day',eur(dayMed)],['Best day',dl(bestSet,bc),'best'],['Worst day',wc<bc?dl(worstSet,wc):dl(bestSet,bc),wc<bc?'worst':''],[`Share of ${y} total (${eur(yt)})`,pct(tot,yt)]]
+    .map(([a,b,c])=>`<div class="stat${c?' '+c:''}"><b>${b}</b><span>${a}</span></div>`).join('');
   $('#dayTitle').textContent=`${mname(m)} ${y}, day by day`;
   $('#dayTable').innerHTML='<thead><tr><th>Day</th><th>Total</th><th>Donations</th><th>Average</th><th>Median</th><th>Largest</th><th>% of month</th><th>% of year</th></tr></thead><tbody>'+
-    days.map(o=>`<tr class="day" data-d="${o.d}"><td>${o.d}</td><td>${eur(o.sum)}</td><td>${o.n}</td><td>${o.n?eur(o.sum/o.n):'-'}</td><td>${o.n?eur(o.med):'-'}</td><td>${o.n?eur(o.max):'-'}</td><td>${o.n?pct(o.sum,tot):'-'}</td><td>${o.n?pct(o.sum,yt):'-'}</td></tr>`).join('')+'</tbody>';
+    days.map(o=>`<tr class="day${bestSet.has(o.d)?' best':worstSet.has(o.d)?' worst':''}" data-d="${o.d}"><td>${o.d}</td><td>${eur(o.sum)}</td><td>${o.n}</td><td>${o.n?eur(o.sum/o.n):'-'}</td><td>${o.n?eur(o.med):'-'}</td><td>${o.n?eur(o.max):'-'}</td><td>${o.n?pct(o.sum,tot):'-'}</td><td>${o.n?pct(o.sum,yt):'-'}</td></tr>`).join('')+'</tbody>';
   $('#dayTable').onclick=e=>{const tr=e.target.closest('tr.day');if(tr){selDay=+tr.dataset.d;renderDay()}};
   const ys=[...yTot.keys()].sort((a,b)=>a-b);
   chart($('#yrChart'),ys.map(Y=>{const v=yTot.get(Y);return{k:Y,v,label:Y,txt:short(v),tip:`${Y}: ${eur(v)}, ${pct(v,grand)} of all donations (${eur(grand)})`}}),pickYear,y,null,{a:String(y),b:pct(yt,grand)});
@@ -202,7 +206,7 @@ function render(){
 }
 function renderDay(){
   const y=Math.floor(cur/12),m=cur%12,yt=yTot.get(y),tot=sum(byM.get(cur));
-  chart($('#dayChart'),days.map(o=>({k:o.d,v:o.sum,label:o.d,txt:o.sum?`${short(o.sum)} · ${pct(o.sum,tot)}`:'',tip:`${mname(m)} ${o.d}: ${eur(o.sum)}, ${o.n} donations, ${pct(o.sum,tot)} of ${mname(m)}, ${pct(o.sum,yt)} of ${y}`})),k=>{selDay=k;renderDay()},selDay,{v:dayMed,label:'median day'},selDay?{a:`${mname(m).slice(0,3)} ${selDay}`,b:pct(days[selDay-1].sum,tot)}:{a:mname(m).slice(0,3),b:short(tot)});
+  chart($('#dayChart'),days.map(o=>({k:o.d,v:o.sum,cls:bestSet.has(o.d)?'best':worstSet.has(o.d)?'worst':'',label:o.d,txt:o.sum?`${short(o.sum)} · ${pct(o.sum,tot)}`:'',tip:`${mname(m)} ${o.d}: ${eur(o.sum)}, ${o.n} donations, ${pct(o.sum,tot)} of ${mname(m)}, ${pct(o.sum,yt)} of ${y}${bestSet.has(o.d)?' (best day)':worstSet.has(o.d)?' (worst day)':''}`})),k=>{selDay=k;renderDay()},selDay,{v:dayMed,label:'median day'},selDay?{a:`${mname(m).slice(0,3)} ${selDay}`,b:pct(days[selDay-1].sum,tot)}:{a:mname(m).slice(0,3),b:short(tot)});
   document.querySelectorAll('#dayTable tr.day').forEach(tr=>tr.classList.toggle('sel',+tr.dataset.d===selDay));
   $('#detail').hidden=selDay===null;
   if(selDay===null)return;
@@ -243,24 +247,24 @@ function calcRange(){
   for(let t=Date.UTC(fy,fm,fd),e=Date.UTC(Math.floor(ek/10000),Math.floor(ek%10000/100),ek%100);t<=e;t+=864e5){
     const x=new Date(t);vals.push(dt.get(x.getUTCFullYear()*10000+x.getUTCMonth()*100+x.getUTCDate())||0);
   }
-  const tot=sum(sel),amts=sel.map(r=>r.amt),bk=[...dt].reduce((a,b)=>b[1]>a[1]?b:a),oneY=fy===ty,base=oneY?yTot.get(fy):grand;
-  const bl=`${ord(bk[0]%100)} ${mname(Math.floor(bk[0]%10000/100))} ${Math.floor(bk[0]/10000)}`;
-  const stats=[['Range total',eur(tot)],['Donations',sel.length.toLocaleString()],['Average',eur(tot/sel.length)],['Median donation',eur(med(amts))],['Largest',eur(amts.reduce((a,b)=>Math.max(a,b),0))],['Median day',eur(med(vals))],['Best day',`${bl}: ${eur(bk[1])}`],[oneY?`Share of ${fy} total (${eur(base)})`:`Share of all donations (${eur(grand)})`,pct(tot,base)]];
+  const tot=sum(sel),amts=sel.map(r=>r.amt),oneY=fy===ty,base=oneY?yTot.get(fy):grand;
+  const ents=[...dt].map(([k,v])=>[k,Math.round(v*100)]),bc=Math.max(...ents.map(e=>e[1])),ew=ents.filter(e=>e[0]!==newestKey),pw=ew.length?ew:ents,wc=Math.min(...pw.map(e=>e[1]));
+  const dlab=k=>`${ord(k%100)} ${mname(Math.floor(k%10000/100))} ${Math.floor(k/10000)}`;
+  const dl2=(c,pool)=>{const a=pool.filter(e=>e[1]===c).map(e=>e[0]);return (a.length<=2?a.map(dlab).join(', '):a.length+' days')+': '+eur(c/100)};
+  const stats=[['Range total',eur(tot)],['Donations',sel.length.toLocaleString()],['Average',eur(tot/sel.length)],['Median donation',eur(med(amts))],['Largest',eur(amts.reduce((a,b)=>Math.max(a,b),0))],['Median day',eur(med(vals))],['Best day',dl2(bc,ents),'best'],['Worst day',dl2(wc,pw),wc<bc?'worst':''],[oneY?`Share of ${fy} total (${eur(base)})`:`Share of all donations (${eur(grand)})`,pct(tot,base)]];
   const gm=new Map(),gy=new Map();
   sel.forEach(r=>{const k=r.y*12+r.m;gm.set(k,(gm.get(k)||0)+r.amt);gy.set(r.y,(gy.get(r.y)||0)+r.amt)});
   const line=(n,v,t)=>`<tr><td>${n}</td><td>${eur(v)}</td><td>${eur(t)}</td><td>${pct(v,t)}</td></tr>`;
   const mr=gm.size<=36?[...gm].sort((a,b)=>a[0]-b[0]).map(([k,v])=>line(mname(k%12)+' '+Math.floor(k/12),v,sum(byM.get(k)))):[];
   const yr=[...gy].sort((a,b)=>a[0]-b[0]).map(([y,v])=>line(y,v,yTot.get(y)));
-  o.innerHTML=`<div class="stats">${stats.map(([a,b])=>`<div class="stat"><b>${b}</b><span>${a}</span></div>`).join('')}</div><p class="mut">Share of each month and year touched by the range:</p><div class="scroll"><table><thead><tr><th>Period</th><th>In range</th><th>Period total</th><th>Share</th></tr></thead><tbody>${mr.join('')}${yr.join('')}</tbody></table></div>`;
+  o.innerHTML=`<div class="stats">${stats.map(([a,b,c])=>`<div class="stat${c?' '+c:''}"><b>${b}</b><span>${a}</span></div>`).join('')}</div><p class="mut">Share of each month and year touched by the range:</p><div class="scroll"><table><thead><tr><th>Period</th><th>In range</th><th>Period total</th><th>Share</th></tr></thead><tbody>${mr.join('')}${yr.join('')}</tbody></table></div>`;
 }
 ['rf','rt'].forEach(p=>{['y','m'].forEach(x=>{$(`#${p}${x}`).onchange=()=>{fillDays(p);calcRange()}});$(`#${p}d`).onchange=calcRange});
 
-const mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):{matches:false};
-const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':mq.matches};
+const isDark=()=>document.documentElement.dataset.theme!=='light';
 function paintTheme(){$('#theme').textContent=isDark()?'☀ Light':'☾ Dark'}
 try{const t=localStorage.getItem('kdeTheme');if(t)document.documentElement.dataset.theme=t}catch(e){}
 $('#theme').onclick=()=>{const n=isDark()?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('kdeTheme',n)}catch(e){}paintTheme()};
-if(mq.addEventListener)mq.addEventListener('change',paintTheme);
 paintTheme();
 let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(cur!==null)render()},120)});
 
