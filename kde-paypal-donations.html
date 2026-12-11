@@ -31,7 +31,7 @@ button.go{background:var(--accent);color:#fff;border-color:var(--accent)}
 .stat b{display:block;font-size:18px}.stat span{color:var(--mut);font-size:13px}
 svg{width:100%;height:auto;display:block}
 svg text{fill:var(--mut);font-size:12px}
-.b{fill:var(--accent);pointer-events:none}.h{fill:transparent;cursor:pointer}.b.hv{opacity:.7}.b.best{fill:var(--good)}.b.worst{fill:var(--bad)}.b.ntf{fill:var(--ntf)}.b.on{fill:var(--hi)}.nopie .pie{display:none}tr.ntf td:first-child{box-shadow:inset 4px 0 var(--ntf)}a{color:var(--accent)}.stat.best{border-left-color:var(--good)}.stat.worst{border-left-color:var(--bad)}tr.best td{background:color-mix(in srgb,var(--good) 16%,transparent)}tr.worst td{background:color-mix(in srgb,var(--bad) 16%,transparent)}tr.best td:first-child{box-shadow:inset 4px 0 var(--good)}tr.worst td:first-child{box-shadow:inset 4px 0 var(--bad)}.k{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}.med{stroke:var(--text);stroke-width:2;stroke-dasharray:7 4;pointer-events:none}.medh{stroke:var(--panel);stroke-width:5;opacity:.75;pointer-events:none}svg text.bt{fill:var(--on)}svg text.bo{fill:var(--text)}svg text.bt,svg text.bo{pointer-events:none}.crow{display:flex;flex-wrap:wrap;gap:18px;align-items:center}.crow .bars{flex:1 1 560px;min-width:0}.crow .pie{flex:0 0 280px;max-width:100%;margin:0 auto}.s{stroke:var(--panel);stroke-width:2;cursor:pointer}.s.a{fill:var(--hi)}.s.hv,.s:hover{opacity:.8}svg text.pt{fill:#fff;pointer-events:none}svg text.pt.a{fill:var(--on)}svg text.c1{fill:var(--text);font-size:20px;font-weight:600;pointer-events:none}svg text.c2{fill:var(--mut);font-size:14px;pointer-events:none}
+.b{fill:var(--accent);pointer-events:none}.h{fill:transparent;cursor:pointer}.b.hv{opacity:.7}.b.best{fill:var(--good)}.b.worst{fill:var(--bad)}.b.ntf{fill:var(--ntf)}.b.on{fill:var(--hi)}.nopie .pie{display:none}tr.ntf td:first-child{box-shadow:inset 4px 0 var(--ntf)}a{color:var(--accent)}th[title],.stat[title]{cursor:help}.stat.best{border-left-color:var(--good)}.stat.worst{border-left-color:var(--bad)}tr.best td{background:color-mix(in srgb,var(--good) 16%,transparent)}tr.worst td{background:color-mix(in srgb,var(--bad) 16%,transparent)}tr.best td:first-child{box-shadow:inset 4px 0 var(--good)}tr.worst td:first-child{box-shadow:inset 4px 0 var(--bad)}.k{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}.med{stroke:var(--text);stroke-width:2;stroke-dasharray:7 4;pointer-events:none}.medh{stroke:var(--panel);stroke-width:5;opacity:.75;pointer-events:none}svg text.bt{fill:var(--on)}svg text.bo{fill:var(--text)}svg text.bt,svg text.bo{pointer-events:none}.crow{display:flex;flex-wrap:wrap;gap:18px;align-items:center}.crow .bars{flex:1 1 560px;min-width:0}.crow .pie{flex:0 0 280px;max-width:100%;margin:0 auto}.s{stroke:var(--panel);stroke-width:2;cursor:pointer}.s.a{fill:var(--hi)}.s.hv,.s:hover{opacity:.8}svg text.pt{fill:#fff;pointer-events:none}svg text.pt.a{fill:var(--on)}svg text.c1{fill:var(--text);font-size:20px;font-weight:600;pointer-events:none}svg text.c2{fill:var(--mut);font-size:14px;pointer-events:none}
 .g{stroke:var(--line);stroke-width:1}
 .scroll{overflow-x:auto;max-height:420px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
@@ -68,15 +68,18 @@ tr.day{cursor:pointer}tr.day:hover,tr.sel{background:var(--bg)}
 <div id="app" hidden>
   <section class="panel">
     <h2 id="curLabel" style="font-size:18px;margin:0 0 6px"></h2>
+    <div class="row mut" style="gap:6px 18px;margin-bottom:6px">
+      <label style="cursor:pointer;color:var(--text)"><input type="checkbox" id="medTick" checked> Show median line</label>
+      <span><span class="k" style="background:var(--good)"></span>best year / month / day</span>
+      <span><span class="k" style="background:var(--bad)"></span>worst year / month / day (no donations counts as €0)</span>
+      <span><span class="k" style="background:var(--hi)"></span>selected</span>
+    </div>
     <h2 id="yrTitle" style="margin-top:14px">1. Year (click a bar)</h2>
-      <p class="mut" style="margin:0 0 6px"><span class="k" style="background:var(--good)"></span>best year <span class="k" style="background:var(--bad);margin-left:12px"></span>worst year (a year without donations counts as 0) <span class="k" style="background:var(--hi);margin-left:12px"></span>selected</p>
-    <div class="crow" id="yrChart"><div class="bars"></div><div class="pie"></div></div>
+      <div class="crow" id="yrChart"><div class="bars"></div><div class="pie"></div></div>
     <h2 id="monTitle" style="margin-top:14px"></h2>
-      <p class="mut" style="margin:0 0 6px"><span class="k" style="background:var(--good)"></span>best month <span class="k" style="background:var(--bad);margin-left:12px"></span>worst month (a month without donations counts as 0) <span class="k" style="background:var(--hi);margin-left:12px"></span>selected</p>
-    <div class="crow" id="monChart"><div class="bars"></div><div class="pie"></div></div>
+      <div class="crow" id="monChart"><div class="bars"></div><div class="pie"></div></div>
     <h2 id="dayHead" style="margin-top:14px"></h2>
-      <p class="mut" style="margin:0 0 6px"><span class="k" style="background:var(--good)"></span>best day <span class="k" style="background:var(--bad);margin-left:12px"></span>worst day (a day without donations counts as 0) <span class="k" style="background:var(--hi);margin-left:12px"></span>selected</p>
-    <div class="crow" id="dayChart"><div class="bars"></div><div class="pie"></div></div>
+      <div class="crow" id="dayChart"><div class="bars"></div><div class="pie"></div></div>
     <div class="stats" id="stats"></div>
   </section>
   <section class="panel" id="detail" hidden>
@@ -88,7 +91,7 @@ tr.day{cursor:pointer}tr.day:hover,tr.sel{background:var(--bg)}
     <p>Plasma 6.2 added a system notification that asks for a donation once a year, in December. It was first shown on 1 December 2024 (<a href="https://pointieststick.com/2024/12/02/i-think-the-donation-notification-works" target="_blank" rel="noopener">day one write-up</a>). Everything below is computed from the PayPal list you loaded.</p>
     <div class="stats" id="ntfStats"></div>
     <h2 style="margin-top:14px;font-size:15px">December totals by year (click a bar to open that month above)</h2>
-    <p class="mut" style="margin:0 0 6px"><span class="k" style="background:var(--accent)"></span>December before the notification <span class="k" style="background:var(--ntf);margin-left:12px"></span>December with the notification <span class="k" style="background:var(--hi);margin-left:12px"></span>selected</p>
+    <p class="mut" style="margin:0 0 6px"><span class="k" style="background:var(--accent)"></span>December before the notification <span class="k" style="background:var(--ntf);margin-left:12px"></span>December with the notification </p>
     <div class="crow nopie" id="ntfChart"><div class="bars"></div><div class="pie"></div></div>
     <div class="scroll" style="margin-top:12px"><table id="ntfTable"></table></div>
     <p class="mut" id="ntfNote"></p>
@@ -113,13 +116,25 @@ const eur=n=>n.toLocaleString('en',{style:'currency',currency:'EUR'});
 const short=n=>'€'+Math.round(n).toLocaleString('en');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ord=n=>n+(['th','st','nd','rd'][(n%100>>3^1&&n%10<4)?n%10:0]);
+const mt=(n,v)=>(showMed?'dashed line = ':'')+`median ${n} ${short(v)}`;
 const mname=m=>MN[m][0].toUpperCase()+MN[m].slice(1);
 const d2=n=>String(n).padStart(2,'0');
 const sum=a=>a.reduce((s,r)=>s+r.amt,0);
 const med=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):0};
+const MODE_TIP='Mode = the donation amount that appears most often. The median is the middle amount when all donations are sorted, so the two can differ a lot: for example many repeated small gifts plus a few big ones push the median up while the mode stays at the common small amount.';
+function modeOf(a){
+  if(!a.length)return null;
+  const m=new Map();a.forEach(v=>{const c=Math.round(v*100);m.set(c,(m.get(c)||0)+1)});
+  let mx=0;m.forEach(v=>{if(v>mx)mx=v});
+  if(mx===1&&a.length>1)return{txt:'all different',n:1,vals:0,none:true};
+  const vs=[...m].filter(e=>e[1]===mx).map(e=>e[0]).sort((x,y)=>x-y);
+  return{txt:vs.map(c=>eur(c/100)).join(', '),n:mx,vals:vs.length};
+}
+const modeCell=m=>!m?'-':m.none?m.txt:m.txt+(m.n>1?` ×${m.n.toLocaleString()}`:'');
+const modeStat=a=>{const m=modeOf(a);return['Mode donation'+(m&&!m.none&&m.n>1?` (×${m.n.toLocaleString()}${m.vals>1?' each':''})`:''),m?m.txt:'-','',MODE_TIP]};
 const pct=(a,b)=>{if(!b)return'-';const p=a/b*100;return p.toFixed(p<1?2:1)+'%'};
 const group=a=>{const g=new Map();a.forEach(r=>{const k=r.y*12+r.m;if(!g.has(k))g.set(k,[]);g.get(k).push(r)});return g};
-let bestSet=new Set(),worstSet=new Set(),dayMed=0,grand=0,all=[],byM=new Map(),keys=[],yTot=new Map(),cur=null,selDay=null,days=[];
+let showMed=true,bestSet=new Set(),worstSet=new Set(),dayMed=0,grand=0,all=[],byM=new Map(),keys=[],yTot=new Map(),cur=null,selDay=null,days=[];
 
 function parse(text){
   const out=[];let y=null,m=null;
@@ -163,19 +178,37 @@ function chart(el,items,pick,active,line,ctr){
   const mx=Math.max(...items.map(i=>i.v),line?line.v:0,1),st=Math.pow(10,Math.floor(Math.log10(mx)));
   const ym=Math.ceil(mx/st)*st,bw=iw/items.length,n=Math.ceil(items.length/(iw/36));
   const fmt=v=>v>=1000?(v/1000)+'k':v;
-  const medY=line&&line.v>0?t+ih-line.v/ym*ih:null,G=5;
+  const lineOn=!!(line&&line.v>0&&showMed),medY=lineOn?t+ih-line.v/ym*ih:null,G=5;
   const place=(it,h,x)=>{
     const top=t+ih-h,base=t+ih,cx=x+bw/2+4;
     const bad=(y1,y2)=>y1<4||(medY!==null&&y2>medY-G&&y1<medY+G);
     const above=medY!==null&&top<medY-G;
-    for(const tx of new Set([it.txt,it.txt.split(' · ')[0]])){
-      const len=tx.length*6.8+8;
-      const tryIn=b=>(!bad(b-len,b)&&b-len>=top&&b<=base)?b:null;
-      const tryOut=b=>(!bad(b-len,b)&&b<=top)?b:null;
-      const cand=above?[[tryIn(medY-G),'bt'],[tryIn(base-6),'bt'],[tryOut(top-4),'bo']]:[[tryIn(base-6),'bt'],[tryOut(top-4),'bo'],[medY!==null?tryOut(medY-G):null,'bo']];
-      for(const [v,k] of cand)if(v!==null)return `<text class="${k}" transform="translate(${cx},${v}) rotate(-90)">${esc(tx)}</text>`;
+    const L=tx=>tx.length*6.8+8;
+    const tin=(len,b)=>(!bad(b-len,b)&&b-len>=top&&b<=base)?b:null;
+    const tout=(len,b)=>(!bad(b-len,b)&&b<=top)?b:null;
+    const inC=len=>above?[tin(len,medY-G),tin(len,base-6)]:[tin(len,base-6)];
+    const outC=len=>above?[tout(len,top-4)]:[tout(len,top-4),medY!==null?tout(len,medY-G):null];
+    const first=a=>a.find(v=>v!=null);
+    const mk=(tx,b,c)=>`<text class="${c}" transform="translate(${cx},${b}) rotate(-90)">${esc(tx)}</text>`;
+    const parts=it.txt.split(' · ');
+    const len=L(it.txt),bi=first(inC(len)),bo=first(outC(len));
+    // 1) whole label inside the bar
+    if(bi!=null)return mk(it.txt,bi,'bt');
+    if(parts.length>1){
+      const [A,P]=parts,lA=L(A),lP=L(P),aIn=first(inC(lA)),pOut=first(outC(lP));
+      // 2) amount inside the bar, percentage outside above it
+      if(aIn!=null&&pOut!=null)return mk(A,aIn,'bt')+mk(P,pOut,'bo');
+      // 3) whole label outside
+      if(bo!=null)return mk(it.txt,bo,'bo');
+      // 4) amount and percentage both outside, stacked
+      const aOut=first(outC(lA));
+      if(aOut!=null){const pStack=tout(lP,aOut-lA-4);if(pStack!=null)return mk(A,aOut,'bo')+mk(P,pStack,'bo')}
+      // 5) amount only
+      if(aIn!=null)return mk(A,aIn,'bt');
+      if(aOut!=null)return mk(A,aOut,'bo');
+      return '';
     }
-    return '';
+    return bo!=null?mk(it.txt,bo,'bo'):'';
   };
   let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
   for(let i=0;i<=4;i++){const y=t+ih-ih*i/4;s+=`<line class="g" x1="${l}" x2="${W-r}" y1="${y}" y2="${y}"/><text x="${l-6}" y="${y+4}" text-anchor="end">${fmt(ym*i/4)}</text>`}
@@ -185,7 +218,7 @@ function chart(el,items,pick,active,line,ctr){
     if(it.txt&&bw>=17)s+=place(it,h,x);
     if(i%n===0)s+=`<text x="${x+bw/2}" y="${H-7}" text-anchor="middle">${esc(it.label)}</text>`;
   });
-  if(line&&line.v>0){const y=t+ih-line.v/ym*ih;s+=`<line class="medh" x1="${l}" x2="${W-r}" y1="${y}" y2="${y}"/><line class="med" x1="${l}" x2="${W-r}" y1="${y}" y2="${y}"/>`}
+  if(lineOn){const y=t+ih-line.v/ym*ih;s+=`<line class="medh" x1="${l}" x2="${W-r}" y1="${y}" y2="${y}"/><line class="med" x1="${l}" x2="${W-r}" y1="${y}" y2="${y}"/>`}
   el.querySelector('.bars').innerHTML=s+'</svg>';
   const P=260,c=P/2,R=118,q=64,tot=items.reduce((a,i)=>a+i.v,0),pt=(a,rad)=>[c+rad*Math.cos(a),c+rad*Math.sin(a)];
   let p=`<svg viewBox="0 0 ${P} ${P}" role="img">`,a0=-Math.PI/2;
@@ -208,30 +241,30 @@ function render(){
   days=[];
   for(let d=1;d<=dim;d++){
     const a=rs.filter(r=>r.d===d).map(r=>r.amt);
-    days.push({d,n:a.length,sum:a.reduce((s,v)=>s+v,0),max:a.length?Math.max(...a):0,med:med(a)});
+    days.push({d,n:a.length,sum:a.reduce((s,v)=>s+v,0),max:a.length?Math.max(...a):0,med:med(a),mode:modeOf(a)});
   }
   const amts=rs.map(r=>r.amt),tot=sum(rs);
   const lastD=Math.max(...rs.map(r=>r.d));dayMed=med(days.filter(o=>o.d<=lastD).map(o=>o.sum));
   const hd=days.filter(o=>o.n>0),cs=o=>Math.round(o.sum*100),bc=Math.max(...hd.map(cs)),dk=o=>y*10000+m*100+o.d,hw=days.filter(o=>dk(o)>=firstKey&&dk(o)<=newestKey),wc=hw.length?Math.min(...hw.map(cs)):bc;
   bestSet=new Set(hd.filter(o=>cs(o)===bc).map(o=>o.d));worstSet=new Set(wc<bc?hw.filter(o=>cs(o)===wc).map(o=>o.d):[]);
   const dl=(set,c)=>{const a=[...set];return (a.length<=3?a.map(d=>ord(d)).join(', '):a.length+' days')+': '+eur(c/100)};
-  $('#stats').innerHTML=[['Month total',eur(tot)],['Donations',rs.length.toLocaleString()],['Average',eur(tot/rs.length)],['Median donation',eur(med(amts))],['Largest',eur(Math.max(...amts))],['Median day',eur(dayMed)],['Best day',dl(bestSet,bc),'best'],['Worst day',wc<bc?dl(worstSet,wc):dl(bestSet,bc),wc<bc?'worst':''],[`Share of ${y} total (${eur(yt)})`,pct(tot,yt)]]
-    .map(([a,b,c])=>`<div class="stat${c?' '+c:''}"><b>${b}</b><span>${a}</span></div>`).join('');
+  $('#stats').innerHTML=[['Month total',eur(tot)],['Donations',rs.length.toLocaleString()],['Average',eur(tot/rs.length)],['Median donation',eur(med(amts))],modeStat(amts),['Largest',eur(Math.max(...amts))],['Median day',eur(dayMed)],['Best day',dl(bestSet,bc),'best'],['Worst day',wc<bc?dl(worstSet,wc):dl(bestSet,bc),wc<bc?'worst':''],[`Share of ${y} total (${eur(yt)})`,pct(tot,yt)]]
+    .map(([a,b,c,t])=>`<div class="stat${c?' '+c:''}"${t?` title="${esc(t)}"`:''}><b>${b}</b><span>${a}</span></div>`).join('');
   $('#dayTitle').textContent=`${mname(m)} ${y}, day by day`;
-  $('#dayTable').innerHTML='<thead><tr><th>Day</th><th>Total</th><th>Donations</th><th>Average</th><th>Median</th><th>Largest</th><th>% of month</th><th>% of year</th></tr></thead><tbody>'+
-    days.map(o=>`<tr class="day${bestSet.has(o.d)?' best':worstSet.has(o.d)?' worst':''}" data-d="${o.d}"><td>${o.d}</td><td>${eur(o.sum)}</td><td>${o.n}</td><td>${o.n?eur(o.sum/o.n):'-'}</td><td>${o.n?eur(o.med):'-'}</td><td>${o.n?eur(o.max):'-'}</td><td>${o.n?pct(o.sum,tot):'-'}</td><td>${o.n?pct(o.sum,yt):'-'}</td></tr>`).join('')+'</tbody>';
+  $('#dayTable').innerHTML='<thead><tr><th>Day</th><th>Total</th><th>Donations</th><th>Average</th><th>Median</th><th title="'+MODE_TIP+'">Mode</th><th>Largest</th><th>% of month</th><th>% of year</th></tr></thead><tbody>'+
+    days.map(o=>`<tr class="day${bestSet.has(o.d)?' best':worstSet.has(o.d)?' worst':''}" data-d="${o.d}"><td>${o.d}</td><td>${eur(o.sum)}</td><td>${o.n}</td><td>${o.n?eur(o.sum/o.n):'-'}</td><td>${o.n?eur(o.med):'-'}</td><td>${modeCell(o.mode)}</td><td>${o.n?eur(o.max):'-'}</td><td>${o.n?pct(o.sum,tot):'-'}</td><td>${o.n?pct(o.sum,yt):'-'}</td></tr>`).join('')+'</tbody>';
   $('#dayTable').onclick=e=>{const tr=e.target.closest('tr.day');if(tr){selDay=+tr.dataset.d;renderDay()}};
   const y0=Math.min(...yTot.keys()),y1=Math.max(...yTot.keys()),ys=Array.from({length:y1-y0+1},(_,i)=>y0+i),yv=Y=>yTot.get(Y)||0,medYr=med(ys.map(yv));
   const yc=Y=>Math.round(yv(Y)*100),yb=Math.max(...ys.map(yc)),yw=Math.min(...ys.map(yc));
   const yBest=new Set(yb>0?ys.filter(Y=>yc(Y)===yb):[]),yWorst=new Set(yw<yb?ys.filter(Y=>yc(Y)===yw):[]);
   chart($('#yrChart'),ys.map(Y=>{const v=yv(Y);return{k:Y,v,cls:yBest.has(Y)?'best':yWorst.has(Y)?'worst':'',label:Y,txt:v?short(v):'',tip:`${Y}: ${eur(v)}, ${pct(v,grand)} of all donations (${eur(grand)})${yBest.has(Y)?' (best year)':yWorst.has(Y)?' (worst year)':''}`}}),pickYear,y,{v:medYr},{a:String(y),b:pct(yt,grand)});
-  $('#yrTitle').textContent=`1. Year (click a bar), dashed line = median year ${short(medYr)}`;
-  $('#dayHead').textContent=`3. ${mname(m)} ${y}, day by day (euro), dashed line = median day ${short(dayMed)} (click a bar)`;
+  $('#yrTitle').textContent=`1. Year (click a bar), ${mt('year',medYr)}`;
+  $('#dayHead').textContent=`3. ${mname(m)} ${y}, day by day (euro), ${mt('day',dayMed)} (click a bar)`;
   const mv=Array.from({length:12},(_,i)=>{const k=y*12+i;return{k,i,v:sum(byM.get(k)||[])}}),cv=v=>Math.round(v*100),k0=keys[0],k1=keys[keys.length-1];
   const mb=Math.max(...mv.map(o=>cv(o.v))),mpool=mv.filter(o=>o.k>=k0&&o.k<=k1),mw=mpool.length?Math.min(...mpool.map(o=>cv(o.v))):mb;
   const mBest=new Set(mb>0?mv.filter(o=>cv(o.v)===mb).map(o=>o.k):[]),mWorst=new Set(mw<mb?mpool.filter(o=>cv(o.v)===mw).map(o=>o.k):[]);
   const medM=med(mv.filter(o=>o.k>=k0&&o.k<=k1).map(o=>o.v));
-  $('#monTitle').textContent=`2. Month of ${y} (click a bar), dashed line = median month ${short(medM)}`;
+  $('#monTitle').textContent=`2. Month of ${y} (click a bar), ${mt('month',medM)}`;
   chart($('#monChart'),mv.map(o=>({k:o.k,v:o.v,cls:mBest.has(o.k)?'best':mWorst.has(o.k)?'worst':'',label:mname(o.i).slice(0,3),txt:o.v?`${short(o.v)} · ${pct(o.v,yt)}`:'',tip:`${mname(o.i)} ${y}: ${eur(o.v)}, ${pct(o.v,yt)} of ${y}${mBest.has(o.k)?' (best month)':mWorst.has(o.k)?' (worst month)':''}`})),k=>{if(byM.has(k))setMonth(k)},cur,{v:medM},{a:mname(m).slice(0,3),b:pct(tot,yt)});
   renderDay();
   ntfCard();
@@ -285,19 +318,20 @@ function calcRange(){
   const ents=[...dt].map(([k,v])=>[k,Math.round(v*100)]),bc=Math.max(...ents.map(e=>e[1])),pw=ev.length?ev:ents,wc=Math.min(...pw.map(e=>e[1]));
   const dlab=k=>`${ord(k%100)} ${mname(Math.floor(k%10000/100))} ${Math.floor(k/10000)}`;
   const dl2=(c,pool)=>{const a=pool.filter(e=>e[1]===c).map(e=>e[0]);return (a.length<=2?a.map(dlab).join(', '):a.length+' days')+': '+eur(c/100)};
-  const stats=[['Range total',eur(tot)],['Donations',sel.length.toLocaleString()],['Average',eur(tot/sel.length)],['Median donation',eur(med(amts))],['Largest',eur(amts.reduce((a,b)=>Math.max(a,b),0))],['Median day',eur(med(vals))],['Best day',dl2(bc,ents),'best'],['Worst day',dl2(wc,pw),wc<bc?'worst':''],[oneY?`Share of ${fy} total (${eur(base)})`:`Share of all donations (${eur(grand)})`,pct(tot,base)]];
+  const stats=[['Range total',eur(tot)],['Donations',sel.length.toLocaleString()],['Average',eur(tot/sel.length)],['Median donation',eur(med(amts))],modeStat(amts),['Largest',eur(amts.reduce((a,b)=>Math.max(a,b),0))],['Median day',eur(med(vals))],['Best day',dl2(bc,ents),'best'],['Worst day',dl2(wc,pw),wc<bc?'worst':''],[oneY?`Share of ${fy} total (${eur(base)})`:`Share of all donations (${eur(grand)})`,pct(tot,base)]];
   const gm=new Map(),gy=new Map();
   sel.forEach(r=>{const k=r.y*12+r.m;gm.set(k,(gm.get(k)||0)+r.amt);gy.set(r.y,(gy.get(r.y)||0)+r.amt)});
   const line=(n,v,t)=>`<tr><td>${n}</td><td>${eur(v)}</td><td>${eur(t)}</td><td>${pct(v,t)}</td></tr>`;
   const mr=gm.size<=36?[...gm].sort((a,b)=>a[0]-b[0]).map(([k,v])=>line(mname(k%12)+' '+Math.floor(k/12),v,sum(byM.get(k)))):[];
   const yr=[...gy].sort((a,b)=>a[0]-b[0]).map(([y,v])=>line(y,v,yTot.get(y)));
-  o.innerHTML=`<div class="stats">${stats.map(([a,b,c])=>`<div class="stat${c?' '+c:''}"><b>${b}</b><span>${a}</span></div>`).join('')}</div><p class="mut">Share of each month and year touched by the range:</p><div class="scroll"><table><thead><tr><th>Period</th><th>In range</th><th>Period total</th><th>Share</th></tr></thead><tbody>${mr.join('')}${yr.join('')}</tbody></table></div>`;
+  o.innerHTML=`<div class="stats">${stats.map(([a,b,c,t])=>`<div class="stat${c?' '+c:''}"${t?` title="${esc(t)}"`:''}><b>${b}</b><span>${a}</span></div>`).join('')}</div><p class="mut">Share of each month and year touched by the range:</p><div class="scroll"><table><thead><tr><th>Period</th><th>In range</th><th>Period total</th><th>Share</th></tr></thead><tbody>${mr.join('')}${yr.join('')}</tbody></table></div>`;
 }
 ['rf','rt'].forEach(p=>{['y','m'].forEach(x=>{$(`#${p}${x}`).onchange=()=>{fillDays(p);calcRange()}});$(`#${p}d`).onchange=calcRange});
 
 const isDark=()=>document.documentElement.dataset.theme!=='light';
 function paintTheme(){$('#theme').textContent=isDark()?'☀ Light':'☾ Dark'}
 try{const t=localStorage.getItem('kdeTheme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+$('#medTick').onchange=e=>{showMed=e.target.checked;if(cur!==null)render()};
 $('#theme').onclick=()=>{const n=isDark()?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('kdeTheme',n)}catch(e){}paintTheme()};
 paintTheme();
 let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(cur!==null)render()},120)});
