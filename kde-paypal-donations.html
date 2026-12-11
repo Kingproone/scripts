@@ -69,12 +69,13 @@ tr.day{cursor:pointer}tr.day:hover,tr.sel{background:var(--bg)}
   <section class="panel">
     <h2 id="curLabel" style="font-size:18px;margin:0 0 6px"></h2>
     <h2 id="yrTitle" style="margin-top:14px">1. Year (click a bar)</h2>
+      <p class="mut" style="margin:0 0 6px"><span class="k" style="background:var(--good)"></span>best year <span class="k" style="background:var(--bad);margin-left:12px"></span>worst year (a year without donations counts as 0) <span class="k" style="background:var(--hi);margin-left:12px"></span>selected</p>
     <div class="crow" id="yrChart"><div class="bars"></div><div class="pie"></div></div>
     <h2 id="monTitle" style="margin-top:14px"></h2>
       <p class="mut" style="margin:0 0 6px"><span class="k" style="background:var(--good)"></span>best month <span class="k" style="background:var(--bad);margin-left:12px"></span>worst month (a month without donations counts as 0) <span class="k" style="background:var(--hi);margin-left:12px"></span>selected</p>
     <div class="crow" id="monChart"><div class="bars"></div><div class="pie"></div></div>
     <h2 id="dayHead" style="margin-top:14px"></h2>
-      <p class="mut" style="margin:0 0 6px"><span class="k" style="background:var(--good)"></span>best day <span class="k" style="background:var(--bad);margin-left:12px"></span>worst day (a day without donations counts as 0; the newest, incomplete day is skipped) <span class="k" style="background:var(--hi);margin-left:12px"></span>selected</p>
+      <p class="mut" style="margin:0 0 6px"><span class="k" style="background:var(--good)"></span>best day <span class="k" style="background:var(--bad);margin-left:12px"></span>worst day (a day without donations counts as 0) <span class="k" style="background:var(--hi);margin-left:12px"></span>selected</p>
     <div class="crow" id="dayChart"><div class="bars"></div><div class="pie"></div></div>
     <div class="stats" id="stats"></div>
   </section>
@@ -153,6 +154,7 @@ function load(html,file){
 function setMonth(k){cur=k;selDay=null;$('#curLabel').textContent=mname(k%12)+' '+Math.floor(k/12);render()}
 function pickYear(Y){
   const ks=keys.filter(k=>Math.floor(k/12)===Y),want=Y*12+cur%12;
+  if(!ks.length)return;
   setMonth(ks.includes(want)?want:ks[ks.length-1]);
 }
 
@@ -210,7 +212,7 @@ function render(){
   }
   const amts=rs.map(r=>r.amt),tot=sum(rs);
   const lastD=Math.max(...rs.map(r=>r.d));dayMed=med(days.filter(o=>o.d<=lastD).map(o=>o.sum));
-  const hd=days.filter(o=>o.n>0),cs=o=>Math.round(o.sum*100),bc=Math.max(...hd.map(cs)),dk=o=>y*10000+m*100+o.d,hw=days.filter(o=>dk(o)>=firstKey&&dk(o)<newestKey),wc=hw.length?Math.min(...hw.map(cs)):bc;
+  const hd=days.filter(o=>o.n>0),cs=o=>Math.round(o.sum*100),bc=Math.max(...hd.map(cs)),dk=o=>y*10000+m*100+o.d,hw=days.filter(o=>dk(o)>=firstKey&&dk(o)<=newestKey),wc=hw.length?Math.min(...hw.map(cs)):bc;
   bestSet=new Set(hd.filter(o=>cs(o)===bc).map(o=>o.d));worstSet=new Set(wc<bc?hw.filter(o=>cs(o)===wc).map(o=>o.d):[]);
   const dl=(set,c)=>{const a=[...set];return (a.length<=3?a.map(d=>ord(d)).join(', '):a.length+' days')+': '+eur(c/100)};
   $('#stats').innerHTML=[['Month total',eur(tot)],['Donations',rs.length.toLocaleString()],['Average',eur(tot/rs.length)],['Median donation',eur(med(amts))],['Largest',eur(Math.max(...amts))],['Median day',eur(dayMed)],['Best day',dl(bestSet,bc),'best'],['Worst day',wc<bc?dl(worstSet,wc):dl(bestSet,bc),wc<bc?'worst':''],[`Share of ${y} total (${eur(yt)})`,pct(tot,yt)]]
@@ -219,12 +221,14 @@ function render(){
   $('#dayTable').innerHTML='<thead><tr><th>Day</th><th>Total</th><th>Donations</th><th>Average</th><th>Median</th><th>Largest</th><th>% of month</th><th>% of year</th></tr></thead><tbody>'+
     days.map(o=>`<tr class="day${bestSet.has(o.d)?' best':worstSet.has(o.d)?' worst':''}" data-d="${o.d}"><td>${o.d}</td><td>${eur(o.sum)}</td><td>${o.n}</td><td>${o.n?eur(o.sum/o.n):'-'}</td><td>${o.n?eur(o.med):'-'}</td><td>${o.n?eur(o.max):'-'}</td><td>${o.n?pct(o.sum,tot):'-'}</td><td>${o.n?pct(o.sum,yt):'-'}</td></tr>`).join('')+'</tbody>';
   $('#dayTable').onclick=e=>{const tr=e.target.closest('tr.day');if(tr){selDay=+tr.dataset.d;renderDay()}};
-  const ys=[...yTot.keys()].sort((a,b)=>a-b),medYr=med(ys.map(Y=>yTot.get(Y)));
-  chart($('#yrChart'),ys.map(Y=>{const v=yTot.get(Y);return{k:Y,v,label:Y,txt:short(v),tip:`${Y}: ${eur(v)}, ${pct(v,grand)} of all donations (${eur(grand)})`}}),pickYear,y,{v:medYr},{a:String(y),b:pct(yt,grand)});
+  const y0=Math.min(...yTot.keys()),y1=Math.max(...yTot.keys()),ys=Array.from({length:y1-y0+1},(_,i)=>y0+i),yv=Y=>yTot.get(Y)||0,medYr=med(ys.map(yv));
+  const yc=Y=>Math.round(yv(Y)*100),yb=Math.max(...ys.map(yc)),yw=Math.min(...ys.map(yc));
+  const yBest=new Set(yb>0?ys.filter(Y=>yc(Y)===yb):[]),yWorst=new Set(yw<yb?ys.filter(Y=>yc(Y)===yw):[]);
+  chart($('#yrChart'),ys.map(Y=>{const v=yv(Y);return{k:Y,v,cls:yBest.has(Y)?'best':yWorst.has(Y)?'worst':'',label:Y,txt:v?short(v):'',tip:`${Y}: ${eur(v)}, ${pct(v,grand)} of all donations (${eur(grand)})${yBest.has(Y)?' (best year)':yWorst.has(Y)?' (worst year)':''}`}}),pickYear,y,{v:medYr},{a:String(y),b:pct(yt,grand)});
   $('#yrTitle').textContent=`1. Year (click a bar), dashed line = median year ${short(medYr)}`;
   $('#dayHead').textContent=`3. ${mname(m)} ${y}, day by day (euro), dashed line = median day ${short(dayMed)} (click a bar)`;
   const mv=Array.from({length:12},(_,i)=>{const k=y*12+i;return{k,i,v:sum(byM.get(k)||[])}}),cv=v=>Math.round(v*100),k0=keys[0],k1=keys[keys.length-1];
-  const mb=Math.max(...mv.map(o=>cv(o.v))),mpool=mv.filter(o=>o.k>=k0&&o.k<k1),mw=mpool.length?Math.min(...mpool.map(o=>cv(o.v))):mb;
+  const mb=Math.max(...mv.map(o=>cv(o.v))),mpool=mv.filter(o=>o.k>=k0&&o.k<=k1),mw=mpool.length?Math.min(...mpool.map(o=>cv(o.v))):mb;
   const mBest=new Set(mb>0?mv.filter(o=>cv(o.v)===mb).map(o=>o.k):[]),mWorst=new Set(mw<mb?mpool.filter(o=>cv(o.v)===mw).map(o=>o.k):[]);
   const medM=med(mv.filter(o=>o.k>=k0&&o.k<=k1).map(o=>o.v));
   $('#monTitle').textContent=`2. Month of ${y} (click a bar), dashed line = median month ${short(medM)}`;
@@ -275,7 +279,7 @@ function calcRange(){
   for(let t=Date.UTC(fy,fm,fd),e=Date.UTC(Math.floor(ek/10000),Math.floor(ek%10000/100),ek%100);t<=e;t+=864e5){
     const x=new Date(t),k=x.getUTCFullYear()*10000+x.getUTCMonth()*100+x.getUTCDate(),v=dt.get(k)||0;
     if(k>=firstKey)vals.push(v);
-    if(k>=firstKey&&k<newestKey)ev.push([k,Math.round(v*100)]);
+    if(k>=firstKey&&k<=newestKey)ev.push([k,Math.round(v*100)]);
   }
   const tot=sum(sel),amts=sel.map(r=>r.amt),oneY=fy===ty,base=oneY?yTot.get(fy):grand;
   const ents=[...dt].map(([k,v])=>[k,Math.round(v*100)]),bc=Math.max(...ents.map(e=>e[1])),pw=ev.length?ev:ents,wc=Math.min(...pw.map(e=>e[1]));
