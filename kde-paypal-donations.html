@@ -302,34 +302,36 @@ $('#theme').onclick=()=>{const n=isDark()?'light':'dark';document.documentElemen
 paintTheme();
 let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(cur!==null)render()},120)});
 
+const NTF=2024;
 function ntfCard(){
   const card=$('#ntfCard');
-  if(!byM.has(2024*12+11)){card.hidden=true;return}
+  if(!byM.has(NTF*12+11)){card.hidden=true;return}
   const ny=Math.floor(newestKey/10000),nm=Math.floor(newestKey%10000/100),nd=newestKey%100,N=nm===11?nd:31;
   const dec=(Y,n=31)=>(byM.get(Y*12+11)||[]).filter(r=>r.d<=n),has=Y=>byM.has(Y*12+11);
   const info=Y=>{const a=dec(Y),d1=a.filter(r=>r.d===1);return{Y,all:sum(a),cnt:a.length,win:sum(dec(Y,N)),d1:sum(d1),d1n:d1.length,yt:yTot.get(Y)||0}};
-  const pre=[2021,2022,2023].filter(has).map(info),post=[2024,2025,2026].filter(has).map(info);
+  const pre=[NTF-3,NTF-2,NTF-1].filter(has).map(info),post=Array.from({length:Math.max(0,ny-NTF+1)},(_,i)=>NTF+i).filter(has).map(info);
   if(!pre.length){card.hidden=true;return}
   card.hidden=false;
   const av=(a,f)=>a.reduce((t,x)=>t+f(x),0)/a.length,mult=(v,b)=>b?'×'+(v/b).toFixed(1):'-';
   const aAll=av(pre,x=>x.all),aWin=av(pre,x=>x.win),aD1=av(pre,x=>x.d1);
-  const lab=`${pre[0].Y}–${String(pre[pre.length-1].Y).slice(2)}`,part=ny===2026&&nm===11&&nd<31;
-  const i24=post.find(x=>x.Y===2024),i25=post.find(x=>x.Y===2025),i26=post.find(x=>x.Y===2026),st=[];
-  if(i24)st.push([eur(i24.d1),`1 Dec 2024, first notification day (${i24.d1n.toLocaleString()} donations): ${mult(i24.d1,aD1)} the average 1 Dec of ${lab} (${eur(aD1)})`]);
-  if(i24)st.push([eur(i24.all),`December 2024: ${mult(i24.all,aAll)} the average December of ${lab} (${eur(aAll)})`]);
-  if(i25)st.push([eur(i25.all),`December 2025: ${mult(i25.all,aAll)} the ${lab} average`]);
-  if(i26)st.push([eur(i26.win),part?`December 2026, days 1–${N} so far: ${mult(i26.win,aWin)} the same days in ${lab} (${eur(aWin)})`:`December 2026: ${mult(i26.all,aAll)} the ${lab} average`]);
+  const lab=`${pre[0].Y}–${String(pre[pre.length-1].Y).slice(2)}`,part=ny===post[post.length-1].Y&&nm===11&&nd<31;
+  const st=[],first=post[0];
+  st.push([eur(first.d1),`1 Dec ${NTF}, first notification day (${first.d1n.toLocaleString()} donations): ${mult(first.d1,aD1)} the average 1 Dec of ${lab} (${eur(aD1)})`]);
+  post.forEach((x,i)=>{
+    const so=part&&i===post.length-1;
+    st.push(so?[eur(x.win),`December ${x.Y}, days 1–${N} so far: ${mult(x.win,aWin)} the same days in ${lab} (${eur(aWin)})`]:[eur(x.all),`December ${x.Y}: ${mult(x.all,aAll)} the ${i?lab+' average':'average December of '+lab+' ('+eur(aAll)+')'}`]);
+  });
   const spost=post.reduce((t,x)=>t+x.all,0);
-  st.push([pct(spost,grand),`of all donations ever came in Decembers ${post[0].Y}–${post[post.length-1].Y} (${eur(spost)})`]);
+  st.push([pct(spost,grand),`of all donations ever came in Decembers ${post.length>1?post[0].Y+'–'+post[post.length-1].Y:post[0].Y} (${eur(spost)})`]);
   const shr=a=>av(a,x=>x.yt?x.all/x.yt*100:0).toFixed(1)+'%';
   st.push([`${shr(pre)} → ${shr(post)}`,`December's share of the year, ${lab} vs since the notification`]);
   const ad=a=>eur(a.reduce((t,x)=>t+x.all,0)/Math.max(1,a.reduce((t,x)=>t+x.cnt,0)));
   st.push([`${ad(pre)} → ${ad(post)}`,'average donation in December, before vs since']);
   $('#ntfStats').innerHTML=st.map(([b,a])=>`<div class="stat"><b>${b}</b><span>${a}</span></div>`).join('');
   const ys=[...yTot.keys()].sort((a,b)=>a-b);
-  chart($('#ntfChart'),ys.map(Y=>{const v=sum(dec(Y));return{k:Y*12+11,v,cls:Y>=2024?'ntf':'',label:Y,txt:v?short(v):'',tip:`December ${Y}: ${eur(v)}, ${dec(Y).length.toLocaleString()} donations${Y>=2024?' (with notification)':''}`}}),k=>{if(byM.has(k))setMonth(k)},cur);
+  chart($('#ntfChart'),ys.map(Y=>{const v=sum(dec(Y));return{k:Y*12+11,v,cls:Y>=NTF?'ntf':'',label:Y,txt:v?short(v):'',tip:`December ${Y}: ${eur(v)}, ${dec(Y).length.toLocaleString()} donations${Y>=NTF?' (with notification)':''}`}}),k=>{if(byM.has(k))setMonth(k)},cur);
   $('#ntfTable').innerHTML=`<thead><tr><th>December</th><th>Total</th><th>Donations</th><th>1 Dec</th><th>Days 1–${N}</th><th>% of year</th><th>Days 1–${N} vs ${lab} avg</th></tr></thead><tbody>`+
-    [...pre,...post].map(x=>`<tr class="${x.Y>=2024?'ntf':''}"><td>${x.Y}${x.Y>=2024?' (notification)':''}${x.Y===ny&&part?' so far':''}</td><td>${eur(x.all)}</td><td>${x.cnt.toLocaleString()}</td><td>${eur(x.d1)}</td><td>${eur(x.win)}</td><td>${pct(x.all,x.yt)}</td><td>${mult(x.win,aWin)}</td></tr>`).join('')+'</tbody>';
+    [...pre,...post].map(x=>`<tr class="${x.Y>=NTF?'ntf':''}"><td>${x.Y}${x.Y>=NTF?' (notification)':''}${x.Y===ny&&part?' so far':''}</td><td>${eur(x.all)}</td><td>${x.cnt.toLocaleString()}</td><td>${eur(x.d1)}</td><td>${eur(x.win)}</td><td>${pct(x.all,x.yt)}</td><td>${mult(x.win,aWin)}</td></tr>`).join('')+'</tbody>';
   $('#ntfNote').textContent=`Baseline: the average of the Decembers ${lab}. KDE also runs an end-of-year fundraiser every December, and this list only contains PayPal donations, so the jump is a strong correlation, not a controlled measurement.`;
 }
 
