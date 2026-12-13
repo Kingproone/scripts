@@ -260,8 +260,10 @@ function render(){
   bestSet=new Set(hd.filter(o=>cs(o)===bc).map(o=>o.d));worstSet=new Set(wc<bc?hw.filter(o=>cs(o)===wc).map(o=>o.d):[]);
   const dl=(set,c)=>{const a=[...set];return (a.length<=3?a.map(d=>ord(d)).join(', '):a.length+' days')+': '+eur(c/100)};
   const pp=pj?projPack(pj):null,pt=pj?projTip(pj):'';
+  const bestPart=dl(bestSet,bc),worstC=wc<bc?wc:bc,worstPart=wc<bc?dl(worstSet,wc):dl(bestSet,bc);
+  const pdl=(x,part)=>x.part===part?pct(x.c/100,pj.total):`${x.part} · ${pct(x.c/100,pj.total)}`;
   $('#projTick').closest('label').title=projMethod(PD);
-  $('#stats').innerHTML=[['Month total',eur(tot),'',pt,pp&&eur(pj.total)],['Donations',rs.length.toLocaleString(),'',pt,pp&&Math.round(pj.cntTotal).toLocaleString()],['Average',eur(tot/rs.length),'',pt,pp&&eur(pj.total/pj.cntTotal)],['Median donation',eur(med(amts)),'',pt,pp&&eur(pj.median)],modeStat(amts,pj&&pj.mode),['Largest',eur(Math.max(...amts)),'',pt,pp&&eur(pj.largest)],['Median day',eur(dayMed),'',pt,pp&&eur(pj.medDay)],['Best day',dl(bestSet,bc),'best',pt,pp&&pp.best],['Worst day',wc<bc?dl(worstSet,wc):dl(bestSet,bc),wc<bc?'worst':'',pt,pp&&pp.worst],[`Share of ${y} total (${eur(yt)})`,pct(tot,yt),'',pt,pp&&pct(pj.total,yt+pj.rest)],...(pj?[projRest(pj)]:[])]
+  $('#stats').innerHTML=[['Month total',eur(tot),'',pt,pp&&eur(pj.total)],['Donations',rs.length.toLocaleString(),'',pt,pp&&Math.round(pj.cntTotal).toLocaleString()],['Average',eur(tot/rs.length),'',pt,pp&&eur(pj.total/pj.cntTotal)],['Median donation',eur(med(amts)),'',pt,pp&&eur(pj.median)],modeStat(amts,pj&&pj.mode),['Largest',eur(Math.max(...amts)),'',pt,pp&&eur(pj.largest)],['Median day',eur(dayMed),'',pt,pp&&eur(pj.medDay)],['Best day',`${bestPart} · ${pct(bc/100,tot)}`,'best',pt,pp&&pdl(pp.best,bestPart)],['Worst day',`${worstPart} · ${pct(worstC/100,tot)}`,wc<bc?'worst':'',pt,pp&&pdl(pp.worst,worstPart)],[`Share of ${y} total (${eur(yt)})`,pct(tot,yt),'',pt,pp&&pct(pj.total,yt+pj.rest)],...(pj?[projRest(pj)]:[])]
     .map(([a,b,c,t,p])=>`<div class="stat${c?' '+c:''}"${t?` title="${esc(t)}"`:''}><b>${b}</b>${p?`<i class="pv">proj. ${p}</i>`:''}<span>${a}</span></div>`).join('');
   $('#dayTitle').textContent=`${mname(m)} ${y}, day by day`;
   $('#dayTable').innerHTML='<thead><tr><th>Day</th><th>Total</th><th>Donations</th><th>Average</th><th>Median</th><th title="'+MODE_TIP+'">Mode</th><th>Largest</th><th>% of month</th><th>% of year</th></tr></thead><tbody>'+
@@ -387,7 +389,7 @@ const cd=n=>n+' complete day'+(n===1?'':'s');
 const projMethod=P=>'How the projections work: they only exist while a December is still in progress in your data and at least one complete December since the notification is available. '+(P?`Right now the first ${P.N-1===1?'complete day':(P.N-1)+' complete days'} of December ${P.ny} ${P.N-1===1?'is':'are'} compared with the same ${P.N-1===1?'day':'days'} of ${P.refs.length>1?'the Decembers':'December'} ${jn(P.refs)}. `:'')+'Each earlier December gets its day-by-day curve (amounts and donation counts) scaled to this year level, and the curves are averaged to fill the remaining days; the newest, incomplete day is projected as a full day. Totals, counts, average, median, mode, largest, best and worst day and the shares are then recalculated on the completed month, and the range shows the lowest and highest result of the single earlier years. Projections can start from the 2nd of the month, but the fewer days they rest on, the less reliable they are: they are estimates and can and will differ from real-world data.';
 const projPack=P=>{const ds=Array.from({length:31},(_,i)=>i+1),cs=d=>Math.round(P.dayTot[d]*100),bc=Math.max(...ds.map(cs)),wc=Math.min(...ds.map(cs));
   const f=c=>{const a=ds.filter(d=>cs(d)===c);return(a.length<=3?a.map(d=>ord(d)).join(', '):a.length+' days')+': '+eur(c/100)};
-  return{best:f(bc),worst:f(wc<bc?wc:bc)}};
+  return{best:{part:f(bc),c:bc},worst:{part:f(wc<bc?wc:bc),c:wc<bc?wc:bc}}};
 const projRest=P=>[`Projected rest of month (to 31 December; projected total ${eur(P.lo)} to ${eur(P.hi)})`,eur(P.rest),'proj',projTip(P)];
 function ntfCard(){
   const card=$('#ntfCard');
