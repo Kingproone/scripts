@@ -60,7 +60,7 @@ tr.day{cursor:pointer}tr.day:hover,tr.sel{background:var(--bg)}
     <div>
       <h2>Step 2: Load the file</h2>
       <p>Choose the saved file, or drop it onto the box:</p>
-      <div class="drop" id="drop">Drop the saved donations-DATE.html here, or <input type="file" id="file" accept=".html,.htm,.php"></div>
+      <div class="drop" id="drop">Drop the saved donations-DATE.html here, or <input type="file" id="file" accept="text/html,.html,.htm"></div>
     </div>
   </div>
   <div id="msg" class="mut"></div>
@@ -161,10 +161,12 @@ function load(html,file){
   all=parse([...doc.querySelectorAll('tr')].map(r=>[...r.cells].map(c=>c.textContent.trim()).join('\t')).join('\n'));
   if(!all.length){$('#msg').innerHTML='<span class="err">No donations found. Load the donations-DATE.html file saved by the curl command above.</span>';return}
   byM=group(all);keys=[...byM.keys()].sort((a,b)=>a-b);
-  yTot=new Map();all.forEach(r=>yTot.set(r.y,(yTot.get(r.y)||0)+r.amt));grand=sum(all);newestKey=all.reduce((a,r)=>Math.max(a,rkey(r)),0);firstKey=all.reduce((a,r)=>Math.min(a,rkey(r)),1e9);
-  const ts=r=>Date.UTC(r.y,r.m,r.d,r.hh,r.mm),nw=all.reduce((a,b)=>ts(b)>ts(a)?b:a);
-  const saved=file&&file.lastModified?` File saved ${new Date(file.lastModified).toLocaleString('en',{dateStyle:'medium',timeStyle:'short'})}.`:'';
-  $('#msg').textContent=`${all.length.toLocaleString()} donations in ${keys.length} months. Data last updated: newest donation ${nw.d} ${mname(nw.m)} ${nw.y}, ${d2(nw.hh)}:${d2(nw.mm)}.${saved}`;
+  yTot=new Map();all.forEach(r=>yTot.set(r.y,(yTot.get(r.y)||0)+r.amt));grand=sum(all);
+  mTot=new Map(keys.map(k=>[k,sum(byM.get(k))]));
+  const ts=r=>Date.UTC(r.y,r.m,r.d,r.hh,r.mm);let nw=all[0],fw=all[0];all.forEach(r=>{if(ts(r)>ts(nw))nw=r;if(ts(r)<ts(fw))fw=r});
+  newestRow=nw;firstRow=fw;newestKey=rkey(nw);firstKey=rkey(fw);decCache.clear();monCache.clear();YM=yearModel();PROJ=projDec();
+  const saved=file&&file.lastModified?` File saved ${new Date(file.lastModified).toLocaleString('en-GB',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'})} UTC.`:'';
+  $('#msg').textContent=`${all.length.toLocaleString()} donations in ${keys.length} months. Data last updated: newest donation ${nw.d} ${mname(nw.m)} ${nw.y}, ${d2(nw.hh)}:${d2(nw.mm)} UTC (times on the KDE list are UTC).${saved}`;
   $('#app').hidden=false;
   setMonth(keys[keys.length-1]);
   initRange();
@@ -248,13 +250,14 @@ function chart(el,items,pick,active,line,ctr){
 
 function render(){
   const rs=byM.get(cur),y=Math.floor(cur/12),m=cur%12,dim=new Date(y,m+1,0).getDate(),yt=yTot.get(y);
+  const bd=Array.from({length:dim+1},()=>[]);rs.forEach(r=>bd[r.d].push(r.amt));
   days=[];
   for(let d=1;d<=dim;d++){
-    const a=rs.filter(r=>r.d===d).map(r=>r.amt);
+    const a=bd[d];
     days.push({d,n:a.length,sum:a.reduce((s,v)=>s+v,0),max:a.length?Math.max(...a):0,med:med(a),mode:modeOf(a)});
   }
-  const PD=projDec();$('#projTick').disabled=!PD;const pj=showProj&&PD&&cur===PD.ny*12+11?PD:null;
-  const amts=rs.map(r=>r.amt),tot=sum(rs);
+  $('#projTick').disabled=!PROJ;const pj=curProj();
+  const amts=rs.map(r=>r.amt),tot=mTot.get(cur);cm={y,m,yt,tot};
   const lastD=Math.max(...rs.map(r=>r.d));dayMed=med(days.filter(o=>o.d<=lastD).map(o=>o.sum));
   const hd=days.filter(o=>o.n>0),cs=o=>Math.round(o.sum*100),bc=Math.max(...hd.map(cs)),dk=o=>y*10000+m*100+o.d,hw=days.filter(o=>dk(o)>=firstKey&&dk(o)<=newestKey),wc=hw.length?Math.min(...hw.map(cs)):bc;
   bestSet=new Set(hd.filter(o=>cs(o)===bc).map(o=>o.d));worstSet=new Set(wc<bc?hw.filter(o=>cs(o)===wc).map(o=>o.d):[]);
@@ -262,38 +265,32 @@ function render(){
   const pp=pj?projPack(pj):null,pt=pj?projTip(pj):'';
   const bestPart=dl(bestSet,bc),worstC=wc<bc?wc:bc,worstPart=wc<bc?dl(worstSet,wc):dl(bestSet,bc);
   const pdl=(x,part)=>x.part===part?pct(x.c/100,pj.total):`${x.part} · ${pct(x.c/100,pj.total)}`;
-  $('#projTick').closest('label').title=projMethod(PD);
+  $('#projTick').closest('label').title=projMethod(PROJ);
   $('#stats').innerHTML=[['Month total',eur(tot),'',pt,pp&&eur(pj.total)],['Donations',rs.length.toLocaleString(),'',pt,pp&&Math.round(pj.cntTotal).toLocaleString()],['Average',eur(tot/rs.length),'',pt,pp&&eur(pj.total/pj.cntTotal)],['Median donation',eur(med(amts)),'',pt,pp&&eur(pj.median)],modeStat(amts,pj&&pj.mode),['Largest',eur(Math.max(...amts)),'',pt,pp&&eur(pj.largest)],['Median day',eur(dayMed),'',pt,pp&&eur(pj.medDay)],['Best day',`${bestPart} · ${pct(bc/100,tot)}`,'best',pt,pp&&pdl(pp.best,bestPart)],['Worst day',`${worstPart} · ${pct(worstC/100,tot)}`,wc<bc?'worst':'',pt,pp&&pdl(pp.worst,worstPart)],[`Share of ${y} total (${eur(yt)})`,pct(tot,yt),'',pt,pp&&pct(pj.total,yt+pj.rest)],...(pj?[projRest(pj)]:[])]
     .map(([a,b,c,t,p])=>`<div class="stat${c?' '+c:''}"${t?` title="${esc(t)}"`:''}><b>${b}</b>${p?`<i class="pv">proj. ${p}</i>`:''}<span>${a}</span></div>`).join('');
   $('#dayTitle').textContent=`${mname(m)} ${y}, day by day`;
   $('#dayTable').innerHTML='<thead><tr><th>Day</th><th>Total</th><th>Donations</th><th>Average</th><th>Median</th><th title="'+MODE_TIP+'">Mode</th><th>Largest</th><th>% of month</th><th>% of year</th></tr></thead><tbody>'+
     days.map(o=>`<tr class="day${bestSet.has(o.d)?' best':worstSet.has(o.d)?' worst':''}" data-d="${o.d}"><td>${o.d}</td><td>${eur(o.sum)}</td><td>${o.n}</td><td>${o.n?eur(o.sum/o.n):'-'}</td><td>${o.n?eur(o.med):'-'}</td><td>${modeCell(o.mode)}</td><td>${o.n?eur(o.max):'-'}</td><td>${o.n?pct(o.sum,tot):'-'}</td><td>${o.n?pct(o.sum,yt):'-'}</td></tr>`).join('')+'</tbody>';
   $('#dayTable').onclick=e=>{const tr=e.target.closest('tr.day');if(tr){selDay=+tr.dataset.d;renderDay()}};
-  const y0=Math.min(...yTot.keys()),y1=Math.max(...yTot.keys()),ys=Array.from({length:y1-y0+1},(_,i)=>y0+i),yv=Y=>yTot.get(Y)||0,medYr=med(ys.map(yv));
-  const yc=Y=>Math.round(yv(Y)*100),yb=Math.max(...ys.map(yc)),yw=Math.min(...ys.map(yc));
-  const yBest=new Set(yb>0?ys.filter(Y=>yc(Y)===yb):[]),yWorst=new Set(yw<yb?ys.filter(Y=>yc(Y)===yw):[]);
+  const {ys,yv,medYr,yBest,yWorst}=YM;
   chart($('#yrChart'),ys.map(Y=>{const v=yv(Y);return{k:Y,v,p:pj&&Y===pj.ny?pj.rest:0,cls:yBest.has(Y)?'best':yWorst.has(Y)?'worst':'',label:Y,txt:v?short(v):'',tip:`${Y}: ${eur(v)}, ${pct(v,grand)} of all donations (${eur(grand)})${yBest.has(Y)?' (best year)':yWorst.has(Y)?' (worst year)':''}${pj?`; projected: ${Y===pj.ny?`year total ${eur(v+pj.rest)}, `:''}${pct(v+(Y===pj.ny?pj.rest:0),grand+pj.rest)} of all donations`:''}`}}),pickYear,y,{v:medYr},{a:String(y),b:pct(yt,grand)});
   $('#yrTitle').textContent=`1. Year (click a bar), ${mt('year',medYr)}`;
   $('#dayHead').textContent=`3. ${mname(m)} ${y}, day by day (euro), ${mt('day',dayMed)} (click a bar)`;
-  const mv=Array.from({length:12},(_,i)=>{const k=y*12+i;return{k,i,v:sum(byM.get(k)||[])}}),cv=v=>Math.round(v*100),k0=keys[0],k1=keys[keys.length-1];
-  const mb=Math.max(...mv.map(o=>cv(o.v))),mpool=mv.filter(o=>o.k>=k0&&o.k<=k1),mw=mpool.length?Math.min(...mpool.map(o=>cv(o.v))):mb;
-  const mBest=new Set(mb>0?mv.filter(o=>cv(o.v)===mb).map(o=>o.k):[]),mWorst=new Set(mw<mb?mpool.filter(o=>cv(o.v)===mw).map(o=>o.k):[]);
-  const medM=med(mv.filter(o=>o.k>=k0&&o.k<=k1).map(o=>o.v));
+  const {mv,medM,mBest,mWorst}=monthsModel(y);
   $('#monTitle').textContent=`2. Month of ${y} (click a bar), ${mt('month',medM)}`;
   chart($('#monChart'),mv.map(o=>({k:o.k,v:o.v,p:pj&&o.k===pj.ny*12+11?pj.rest:0,cls:mBest.has(o.k)?'best':mWorst.has(o.k)?'worst':'',label:mname(o.i).slice(0,3),txt:o.v?`${short(o.v)} · ${pct(o.v,yt)}`:'',tip:`${mname(o.i)} ${y}: ${eur(o.v)}, ${pct(o.v,yt)} of ${y}${mBest.has(o.k)?' (best month)':mWorst.has(o.k)?' (worst month)':''}${pj?`; projected: ${o.k===pj.ny*12+11?`month total ${eur(o.v+pj.rest)}, `:''}${pct(o.v+(o.k===pj.ny*12+11?pj.rest:0),yt+pj.rest)} of ${y}`:''}`})),k=>{if(byM.has(k))setMonth(k)},cur,{v:medM},{a:mname(m).slice(0,3),b:pct(tot,yt)});
   renderDay();
   ntfCard();
 }
 function renderDay(){
-  const y=Math.floor(cur/12),m=cur%12,yt=yTot.get(y),tot=sum(byM.get(cur));
-  const P0=showProj?projDec():null,pj=P0&&cur===P0.ny*12+11?P0:null;
+  const {y,m,yt,tot}=cm,pj=curProj();
   chart($('#dayChart'),days.map(o=>({k:o.d,v:o.sum,p:pj&&o.d>=pj.N?pj.extra[o.d]:0,cls:bestSet.has(o.d)?'best':worstSet.has(o.d)?'worst':'',label:o.d,txt:o.sum?`${short(o.sum)} · ${pct(o.sum,tot)}`:'',tip:`${mname(m)} ${o.d}: ${eur(o.sum)}, ${o.n} donations, ${pct(o.sum,tot)} of ${mname(m)}, ${pct(o.sum,yt)} of ${y}${bestSet.has(o.d)?' (best day)':worstSet.has(o.d)?' (worst day)':''}${pj?`; projected: ${o.d>=pj.N?`${o.d===pj.N?'full day':'day'} ${eur(pj.pd[o.d])}, `:''}${pct(pj.dayTot[o.d],pj.total)} of ${mname(m)}, ${pct(pj.dayTot[o.d],yt+pj.rest)} of ${y}`:''}`})),k=>{selDay=k;renderDay()},selDay,{v:dayMed,label:'median day'},selDay?{a:`${mname(m).slice(0,3)} ${selDay}`,b:pct(days[selDay-1].sum,tot)}:{a:mname(m).slice(0,3),b:short(tot)});
   document.querySelectorAll('#dayTable tr.day').forEach(tr=>tr.classList.toggle('sel',+tr.dataset.d===selDay));
   $('#detail').hidden=selDay===null;
   if(selDay===null)return;
   const rs=byM.get(cur).filter(r=>r.d===selDay);
   $('#detTitle').textContent=`${mname(m)} ${selDay}: ${rs.length} donations`;
-  $('#detTable').innerHTML='<thead><tr><th>Time</th><th>Amount</th><th>Message</th></tr></thead><tbody>'+
+  $('#detTable').innerHTML='<thead><tr><th title="Times on the KDE list are UTC">Time (UTC)</th><th>Amount</th><th>Message</th></tr></thead><tbody>'+
     (rs.map(r=>`<tr><td>${d2(r.hh)}:${d2(r.mm)}</td><td>${eur(r.amt)}</td><td class="m">${esc(r.msg)}</td></tr>`).join('')||'<tr><td colspan="3" class="m">No donations this day.</td></tr>')+'</tbody>';
 }
 
@@ -307,14 +304,12 @@ function fillDays(p){
 }
 function setR(p,y,m,d){$(`#${p}y`).value=y;$(`#${p}m`).value=m;fillDays(p);$(`#${p}d`).value=d}
 function initRange(){
-  const ys=[...yTot.keys()].sort((a,b)=>a-b);
+  const ys=YM.ys;
   ['rf','rt'].forEach(p=>{
     $(`#${p}y`).innerHTML=ys.map(Y=>`<option>${Y}</option>`).join('');
     $(`#${p}m`).innerHTML=MN.map((n,i)=>`<option value="${i}">${mname(i).slice(0,3)}</option>`).join('');
   });
-  const lo=all.reduce((a,b)=>rkey(b)<rkey(a)?b:a),hi=all.reduce((a,b)=>rkey(b)>rkey(a)?b:a);
-  newestKey=rkey(hi);
-  setR('rf',lo.y,lo.m,lo.d);setR('rt',hi.y,hi.m,hi.d);
+  setR('rf',firstRow.y,firstRow.m,firstRow.d);setR('rt',newestRow.y,newestRow.m,newestRow.d);
   calcRange();
 }
 function calcRange(){
@@ -338,7 +333,7 @@ function calcRange(){
   const gm=new Map(),gy=new Map();
   sel.forEach(r=>{const k=r.y*12+r.m;gm.set(k,(gm.get(k)||0)+r.amt);gy.set(r.y,(gy.get(r.y)||0)+r.amt)});
   const line=(n,v,t)=>`<tr><td>${n}</td><td>${eur(v)}</td><td>${eur(t)}</td><td>${pct(v,t)}</td></tr>`;
-  const mr=gm.size<=36?[...gm].sort((a,b)=>a[0]-b[0]).map(([k,v])=>line(mname(k%12)+' '+Math.floor(k/12),v,sum(byM.get(k)))):[];
+  const mr=gm.size<=36?[...gm].sort((a,b)=>a[0]-b[0]).map(([k,v])=>line(mname(k%12)+' '+Math.floor(k/12),v,mTot.get(k))):[];
   const yr=[...gy].sort((a,b)=>a[0]-b[0]).map(([y,v])=>line(y,v,yTot.get(y)));
   o.innerHTML=`<div class="stats">${stats.map(([a,b,c,t])=>`<div class="stat${c?' '+c:''}"${t?` title="${esc(t)}"`:''}><b>${b}</b><span>${a}</span></div>`).join('')}</div><p class="mut">Share of each month and year touched by the range:</p><div class="scroll"><table><thead><tr><th>Period</th><th>In range</th><th>Period total</th><th>Share</th></tr></thead><tbody>${mr.join('')}${yr.join('')}</tbody></table></div>`;
 }
@@ -353,6 +348,20 @@ $('#theme').onclick=()=>{const n=isDark()?'light':'dark';document.documentElemen
 paintTheme();
 let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(cur!==null)render()},120)});
 
+let cm=null,PROJ=null,YM=null,mTot=new Map(),newestRow=null,firstRow=null;
+const decCache=new Map(),monCache=new Map();
+function yearModel(){
+  const a=Math.min(...yTot.keys()),z=Math.max(...yTot.keys()),ys=Array.from({length:z-a+1},(_,i)=>a+i),yv=Y=>yTot.get(Y)||0,c=Y=>Math.round(yv(Y)*100),hi=Math.max(...ys.map(c)),lo=Math.min(...ys.map(c));
+  return{ys,yv,medYr:med(ys.map(yv)),yBest:new Set(hi>0?ys.filter(Y=>c(Y)===hi):[]),yWorst:new Set(lo<hi?ys.filter(Y=>c(Y)===lo):[])};
+}
+function monthsModel(y){
+  let o=monCache.get(y);if(o)return o;
+  const mv=Array.from({length:12},(_,i)=>{const k=y*12+i;return{k,i,v:mTot.get(k)||0}}),cv=v=>Math.round(v*100),k0=keys[0],k1=keys[keys.length-1];
+  const mb=Math.max(...mv.map(o=>cv(o.v))),mpool=mv.filter(o=>o.k>=k0&&o.k<=k1),mw=mpool.length?Math.min(...mpool.map(o=>cv(o.v))):mb;
+  o={mv,medM:med(mpool.map(o=>o.v)),mBest:new Set(mb>0?mv.filter(o=>cv(o.v)===mb).map(o=>o.k):[]),mWorst:new Set(mw<mb?mpool.filter(o=>cv(o.v)===mw).map(o=>o.k):[])};
+  monCache.set(y,o);return o;
+}
+const curProj=()=>showProj&&PROJ&&cur===PROJ.ny*12+11?PROJ:null;
 const NTF=2024;
 function projDec(){
   const ny=Math.floor(newestKey/10000),nm=Math.floor(newestKey%10000/100),N=newestKey%100;
@@ -396,11 +405,11 @@ function ntfCard(){
   if(!byM.has(NTF*12+11)){card.hidden=true;return}
   const ny=Math.floor(newestKey/10000),nm=Math.floor(newestKey%10000/100),nd=newestKey%100,N=nm===11?nd:31;
   const dec=(Y,n=31)=>(byM.get(Y*12+11)||[]).filter(r=>r.d<=n),has=Y=>byM.has(Y*12+11);
-  const info=Y=>{const a=dec(Y),d1=a.filter(r=>r.d===1);return{Y,all:sum(a),cnt:a.length,win:sum(dec(Y,N)),d1:sum(d1),d1n:d1.length,yt:yTot.get(Y)||0}};
+  const info=Y=>{let o=decCache.get(Y);if(!o){const a=dec(Y),d1=a.filter(r=>r.d===1);o={Y,all:sum(a),cnt:a.length,win:sum(dec(Y,N)),d1:sum(d1),d1n:d1.length,yt:yTot.get(Y)||0};decCache.set(Y,o)}return o};
   const pre=[NTF-3,NTF-2,NTF-1].filter(has).map(info),post=Array.from({length:Math.max(0,ny-NTF+1)},(_,i)=>NTF+i).filter(has).map(info);
   if(!pre.length){card.hidden=true;return}
   card.hidden=false;
-  const P=showProj?projDec():null;
+  const P=showProj?PROJ:null;
   const av=(a,f)=>a.reduce((t,x)=>t+f(x),0)/a.length,mult=(v,b)=>b?'×'+(v/b).toFixed(1):'-';
   const aAll=av(pre,x=>x.all),aWin=av(pre,x=>x.win),aD1=av(pre,x=>x.d1);
   const lab=`${pre[0].Y}–${String(pre[pre.length-1].Y).slice(2)}`,part=ny===post[post.length-1].Y&&nm===11&&nd<31;
@@ -421,8 +430,8 @@ function ntfCard(){
   st.push([`${ad(pre)} → ${ad(post)}`,'average donation in December, before vs since','','',P&&`${ad(pre)} → ${adP(post)}`]);
   $('#ntfStats').innerHTML=st.map(([b,a,c,t,p])=>`<div class="stat${c?' '+c:''}"${t?` title="${esc(t)}"`:''}><b>${b}</b>${p?`<i class="pv">proj. ${p}</i>`:''}<span>${a}</span></div>`).join('');
   $('#ntfProjHint').hidden=!P;
-  const ys=[...yTot.keys()].sort((a,b)=>a-b);
-  chart($('#ntfChart'),ys.map(Y=>{const v=sum(dec(Y));return{k:Y*12+11,v,p:P&&Y===P.ny?P.rest:0,cls:Y>=NTF?'ntf':'',label:Y,txt:v?short(v):'',tip:`December ${Y}: ${eur(v)}, ${dec(Y).length.toLocaleString()} donations${Y>=NTF?' (with notification)':''}${P&&Y===P.ny?`; projected total ${eur(P.total)}`:''}`}}),k=>{if(byM.has(k))setMonth(k)},cur);
+  const ys=YM.ys;
+  chart($('#ntfChart'),ys.map(Y=>{const o=info(Y),v=o.all;return{k:Y*12+11,v,p:P&&Y===P.ny?P.rest:0,cls:Y>=NTF?'ntf':'',label:Y,txt:v?short(v):'',tip:`December ${Y}: ${eur(v)}, ${o.cnt.toLocaleString()} donations${Y>=NTF?' (with notification)':''}${P&&Y===P.ny?`; projected total ${eur(P.total)}`:''}`}}),k=>{if(byM.has(k))setMonth(k)},cur);
   const dif=v=>(v<0?'-':'+')+eur(Math.abs(v));
   $('#ntfTable').innerHTML=`<thead><tr><th>December</th><th>Total</th><th>Donations</th><th>1 Dec</th><th>Days 1–${N}</th><th>% of year</th><th>Days 1–${N} vs ${lab} avg</th><th>Whole December vs ${lab} avg</th></tr></thead><tbody>`+
     [...pre,...post].map(x=>`<tr class="${x.Y>=NTF?'ntf':''}"><td>${x.Y}${x.Y>=NTF?' (notification)':''}${x.Y===ny&&part?' so far':''}</td><td>${eur(x.all)}</td><td>${x.cnt.toLocaleString()}</td><td>${eur(x.d1)}</td><td>${eur(x.win)}</td><td>${pct(x.all,x.yt)}</td><td>${dif(x.win-aWin)} (${mult(x.win,aWin)})</td><td>${dif(x.all-aAll)} (${mult(x.all,aAll)})</td></tr>`).join('')+'</tbody>';
